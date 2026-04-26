@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Nova Transacao - Sistema Web{% endblock %}
+
+{% block body %}
+<div class="page">
+    <header class="topbar">
+        <div class="shell topbar__inner">
+            <div class="brand">
+                <strong>{{ company.display_name }}</strong>
+                <span>Nova transacao financeira</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="shell dashboard">
+        <section class="panel panel--form">
+            <div class="panel__header">
+                <h1>Nova transacao</h1>
+            </div>
+
+            <form method="post" class="panel__body" novalidate>
+                {% csrf_token %}
+                {{ form.effective_date }}
+                {% if account %}
+                    <input type="hidden" name="fixed_account" value="1">
+                {% endif %}
+                <div class="form-grid">
+                    {% if form.account.is_hidden %}
+                        {{ form.account }}
+                    {% else %}
+                        <div class="field">
+                            {{ form.account.label_tag }}
+                            {{ form.account }}
+                            {{ form.account.errors }}
+                        </div>
+                    {% endif %}
+                    <div class="field">
+                        {{ form.kind.label_tag }}
+                        {{ form.kind }}
+                        {{ form.kind.errors }}
+                    </div>
+                    <div class="field">
+                        {{ form.movement_type.label_tag }}
+                        {{ form.movement_type }}
+                        {{ form.movement_type.errors }}
+                    </div>
+                    <div class="field">
+                        {{ form.amount.label_tag }}
+                        {{ form.amount }}
+                        {{ form.amount.errors }}
+                    </div>
+                    <div class="field">
+                        {{ form.category.label_tag }}
+                        {{ form.category }}
+                        {{ form.category.errors }}
+                    </div>
+                    <div class="field">
+                        {{ form.subcategory.label_tag }}
+                        {{ form.subcategory }}
+                        {{ form.subcategory.errors }}
+                    </div>
+                    <div class="field field--full">
+                        {{ form.description.label_tag }}
+                        {{ form.description }}
+                        {{ form.description.errors }}
+                    </div>
+                    <div class="field">
+                        {{ form.start_date.label_tag }}
+                        {{ form.start_date }}
+                        {{ form.start_date.errors }}
+                    </div>
+                    <div class="field" data-installments-field hidden style="display: none;">
+                        {{ form.installments.label_tag }}
+                        {{ form.installments }}
+                        {{ form.installments.errors }}
+                    </div>
+                    <div class="field" data-frequency-field hidden style="display: none;">
+                        {{ form.frequency.label_tag }}
+                        {{ form.frequency }}
+                        {{ form.frequency.errors }}
+                    </div>
+                </div>
+
+                <div class="form-footer">
+                    {% if account %}
+                        <a class="button" href="{% url 'finances:account_detail' account.id %}">Voltar</a>
+                    {% else %}
+                        <a class="button" href="{% url 'finances:dashboard' %}">Voltar</a>
+                    {% endif %}
+                    <button class="button button--primary" type="submit">Criar transacao</button>
+                </div>
+            </form>
+        </section>
+    </main>
+</div>
+
+<script>
+    const kind = document.getElementById("id_kind");
+    const movementType = document.getElementById("id_movement_type");
+    const category = document.getElementById("id_category");
+    const subcategory = document.getElementById("id_subcategory");
+    const installmentsField = document.querySelector("[data-installments-field]");
+    const frequencyField = document.querySelector("[data-frequency-field]");
+
+    function setFieldVisibility(field, visible) {
+        if (!field) {
+            return;
+        }
+
+        field.hidden = !visible;
+        field.style.display = visible ? "" : "none";
+    }
+
+    function syncTransactionFields() {
+        if (!kind) {
+            return;
+        }
+
+        setFieldVisibility(installmentsField, kind.value === "installment");
+        setFieldVisibility(
+            frequencyField,
+            kind.value === "installment" || kind.value === "fixed"
+        );
+    }
+
+    function optionIsHidden(option) {
+        return option.hidden || option.disabled;
+    }
+
+    function syncClassificationFields() {
+        if (!movementType || !category || !subcategory) {
+            return;
+        }
+
+        const selectedType = movementType.value;
+        for (const option of category.options) {
+            const optionType = option.dataset.movementType;
+            const hidden = Boolean(optionType && optionType !== selectedType);
+            option.hidden = hidden;
+            option.disabled = hidden;
+        }
+        if (category.selectedOptions.length && optionIsHidden(category.selectedOptions[0])) {
+            category.value = "";
+        }
+
+        const selectedCategory = category.value;
+        for (const option of subcategory.options) {
+            const optionType = option.dataset.movementType;
+            const optionCategory = option.dataset.categoryId;
+            const hidden = Boolean(
+                (optionType && optionType !== selectedType) ||
+                (optionCategory && selectedCategory && optionCategory !== selectedCategory) ||
+                (optionCategory && !selectedCategory)
+            );
+            option.hidden = hidden;
+            option.disabled = hidden;
+        }
+        if (subcategory.selectedOptions.length && optionIsHidden(subcategory.selectedOptions[0])) {
+            subcategory.value = "";
+        }
+    }
+
+    kind?.addEventListener("change", syncTransactionFields);
+    movementType?.addEventListener("change", syncClassificationFields);
+    category?.addEventListener("change", syncClassificationFields);
+    syncTransactionFields();
+    syncClassificationFields();
+</script>
+{% endblock %}

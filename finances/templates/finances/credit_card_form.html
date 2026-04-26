@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Novo Cartao - Sistema Web{% endblock %}
+
+{% block body %}
+<div class="page">
+    <header class="topbar">
+        <div class="shell topbar__inner">
+            <div class="brand">
+                <strong>{{ company.display_name }}</strong>
+                <span>Novo cartao de credito</span>
+            </div>
+            <a class="button" href="{% url 'finances:dashboard' %}">Financeiro</a>
+        </div>
+    </header>
+
+    <main class="shell dashboard">
+        <section class="panel panel--form">
+            <div class="panel__header">
+                <h1>Novo cartao</h1>
+            </div>
+
+            <form method="post" class="panel__body" novalidate>
+                {% csrf_token %}
+                {% if account %}
+                    <input type="hidden" name="fixed_account" value="1">
+                {% endif %}
+                <div class="form-grid">
+                    {% if form.account.is_hidden %}
+                        {{ form.account }}
+                    {% else %}
+                        <div class="field">
+                            {{ form.account.label_tag }}
+                            {{ form.account }}
+                            {{ form.account.errors }}
+                        </div>
+                    {% endif %}
+                    <div class="field">
+                        {{ form.name.label_tag }}
+                        {{ form.name }}
+                        {{ form.name.errors }}
+                    </div>
+                    <div class="field">
+                        {{ form.brand.label_tag }}
+                        {{ form.brand }}
+                        {{ form.brand.errors }}
+                    </div>
+                    <div class="field">
+                        {{ form.last_four_digits.label_tag }}
+                        {{ form.last_four_digits }}
+                        {{ form.last_four_digits.errors }}
+                    </div>
+                    <div class="field">
+                        {{ form.credit_limit.label_tag }}
+                        {{ form.credit_limit }}
+                        {{ form.credit_limit.errors }}
+                    </div>
+                    <div class="field">
+                        {{ form.closing_day.label_tag }}
+                        {{ form.closing_day }}
+                        {{ form.closing_day.errors }}
+                    </div>
+                    <div class="field">
+                        {{ form.due_day.label_tag }}
+                        {{ form.due_day }}
+                        {{ form.due_day.errors }}
+                    </div>
+                </div>
+
+                <div class="form-footer">
+                    {% if account %}
+                        <a class="button" href="{% url 'finances:account_detail' account.id %}">Voltar</a>
+                    {% else %}
+                        <a class="button" href="{% url 'finances:dashboard' %}">Voltar</a>
+                    {% endif %}
+                    <button class="button button--primary" type="submit">Criar cartao</button>
+                </div>
+            </form>
+        </section>
+    </main>
+</div>
+{% endblock %}

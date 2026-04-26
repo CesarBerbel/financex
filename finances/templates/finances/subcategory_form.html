@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Nova Subcategoria - Sistema Web{% endblock %}
+
+{% block body %}
+<div class="page">
+    <header class="topbar">
+        <div class="shell topbar__inner">
+            <div class="brand">
+                <strong>{{ company.display_name }}</strong>
+                <span>Subcategoria financeira</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="shell dashboard">
+        <section class="panel panel--form">
+            <div class="panel__header">
+                <h1>Nova subcategoria</h1>
+            </div>
+
+            <form method="post" class="panel__body" novalidate>
+                {% csrf_token %}
+                <div class="form-grid">
+                    <div class="field">
+                        {{ form.category.label_tag }}
+                        {{ form.category }}
+                        {{ form.category.errors }}
+                    </div>
+                    <div class="field">
+                        {{ form.name.label_tag }}
+                        {{ form.name }}
+                        {{ form.name.errors }}
+                    </div>
+                </div>
+
+                <div class="form-footer">
+                    <a class="button" href="{% url 'finances:dashboard' %}">Voltar</a>
+                    <button class="button button--primary" type="submit">Salvar</button>
+                </div>
+            </form>
+        </section>
+    </main>
+</div>
+{% endblock %}

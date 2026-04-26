@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Nova Conta - Sistema Web{% endblock %}
+
+{% block body %}
+<div class="page">
+    <header class="topbar">
+        <div class="shell topbar__inner">
+            <div class="brand">
+                <strong>{{ company.display_name }}</strong>
+                <span>Nova conta financeira</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="shell dashboard">
+        <section class="panel panel--form">
+            <div class="panel__header">
+                <h1>Nova conta</h1>
+            </div>
+
+            <form method="post" class="panel__body" novalidate>
+                {% csrf_token %}
+                <div class="form-grid">
+                    <div class="field">
+                        {{ form.owner.label_tag }}
+                        {{ form.owner }}
+                        {{ form.owner.errors }}
+                    </div>
+                    <div class="field-with-action">
+                        <div class="field">
+                            {{ form.bank.label_tag }}
+                            {{ form.bank }}
+                            {{ form.bank.errors }}
+                        </div>
+                        <a class="button button--icon" href="{% url 'finances:create_bank' %}" title="Cadastrar banco">+</a>
+                    </div>
+                    <div class="field">
+                        {{ form.account_type.label_tag }}
+                        {{ form.account_type }}
+                        {{ form.account_type.errors }}
+                    </div>
+                    <div class="field">
+                        {{ form.initial_balance.label_tag }}
+                        {{ form.initial_balance }}
+                        {{ form.initial_balance.errors }}
+                    </div>
+                    <div class="field field--full">
+                        {{ form.iban.label_tag }}
+                        {{ form.iban }}
+                        {{ form.iban.errors }}
+                    </div>
+                </div>
+
+                <div class="form-footer">
+                    <a class="button" href="{% url 'finances:dashboard' %}">Voltar</a>
+                    <button class="button button--primary" type="submit">Criar conta</button>
+                </div>
+            </form>
+        </section>
+    </main>
+</div>
+{% endblock %}

@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}{{ card.name }} - Sistema Web{% endblock %}
+
+{% block body %}
+<div class="page">
+    <header class="topbar">
+        <div class="shell topbar__inner">
+            <div class="brand">
+                <strong>{{ company.display_name }}</strong>
+                <span>Cartao de credito em {{ card.currency }}</span>
+            </div>
+
+            <a class="button" href="{% url 'finances:dashboard' %}">Financeiro</a>
+        </div>
+    </header>
+
+    <main class="shell dashboard">
+        <section class="dashboard__header">
+            <div>
+                <h1>{{ card.name }}</h1>
+                <p>{{ card.account.display_owner_label }}</p>
+            </div>
+
+            {% if can_manage_company %}
+                <div class="actions">
+                    <a class="button button--primary" href="{% url 'finances:create_credit_card_purchase' %}?card={{ card.id }}">
+                        Novo gasto
+                    </a>
+                    <a class="button" href="{% url 'finances:import_santander_credit_card' card.id %}">
+                        Importar Santander
+                    </a>
+                </div>
+            {% endif %}
+        </section>
+
+        <details class="panel" aria-labelledby="card-title">
+            <summary class="panel__header">
+                <h2 id="card-title">Dados do cartao</h2>
+                <svg class="icon details-indicator" aria-hidden="true"><use href="#icon-arrow-down"></use></svg>
+            </summary>
+
+            <table class="table table--right">
+                <tbody>
+                    <tr>
+                        <th>Conta de pagamento</th>
+                        <td>
+                            <a href="{% url 'finances:account_detail' card.account.id %}">
+                                {{ card.account.display_owner_label }}
+                            </a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Bandeira</th>
+                        <td>{{ card.get_brand_display }}</td>
+                    </tr>
+                    <tr>
+                        <th>Final</th>
+                        <td>{{ card.last_four_digits|default:"-" }}</td>
+                    </tr>
+                    <tr>
+                        <th>Fecho</th>
+                        <td>Dia {{ card.closing_day }}</td>
+                    </tr>
+                    <tr>
+                        <th>Vencimento</th>
+                        <td>Dia {{ card.due_day }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </details>
+
+        <section class="stats panel-spaced" aria-label="Indicadores do cartao">
+            <article class="stat-card">
+                <span>Limite (EUR)</span>
+                <strong>{{ card.credit_limit|floatformat:2 }}</strong>
+            </article>
+            <article class="stat-card">
+                <span>Em aberto (EUR)</span>
+                <strong>{{ usage.open_total|floatformat:2 }}</strong>
+            </article>
+            <article class="stat-card">
+                <span>Disponivel (EUR)</span>
+                <strong>{{ usage.available_limit|floatformat:2 }}</strong>
+            </article>
+        </section>
+
+        <section class="panel panel-spaced" aria-label="Navegacao mensal">
+            <div class="panel__header">
+                <a class="button" href="{% url 'finances:credit_card_detail' card.id %}?month={{ month.previous_value }}">
+                    Mes anterior
+                </a>
+                <h2>{{ month.label }}</h2>
+                <div class="actions">
+                    <a class="button" href="{% url 'finances:credit_card_detail' card.id %}">Mes atual</a>
+                    <a class="button" href="{% url 'finances:credit_card_detail' card.id %}?month={{ month.next_value }}">
+                        Proximo mes
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel panel-spaced" aria-labelledby="invoices-title">
+            <div class="panel__header">
+                <h2 id="invoices-title">Faturas de {{ month.label }}</h2>
+            </div>
+
+            {% if invoices %}
+                <table class="table table--right">
+                    <thead>
+                        <tr>
+                            <th>Referencia</th>
+                            <th>Vencimento</th>
+                            <th>Status</th>
+                            <th>Total<span class="column-unit">(EUR)</span></th>
+                            {% if can_manage_company %}
+                                <th>Acoes</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for invoice in invoices %}
+                            <tr>
+                                <td>{{ invoice.reference_month|date:"m/Y" }}</td>
+                                <td>{{ invoice.due_date|date:"d/m/Y" }}</td>
+                                <td>
+                                    <span class="icon-pill icon-pill--{{ invoice.status }}" title="{{ invoice.get_status_display }}">
+                                        {% if invoice.status == "completed" %}
+                                            <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+                                        {% elif invoice.status == "overdue" %}
+                                            <svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg>
+                                        {% else %}
+                                            <svg class="icon" aria-hidden="true"><use href="#icon-clock"></use></svg>
+                                        {% endif %}
+                                        <span class="visually-hidden">{{ invoice.get_status_display }}</span>
+                                    </span>
+                                </td>
+                                <td class="money-value money-value--negative">-{{ invoice.total_amount|floatformat:2 }}</td>
+                                {% if can_manage_company %}
+                                    <td>
+                                        {% if invoice.status != "completed" %}
+                                            <form method="post" action="{% url 'finances:complete_credit_card_invoice' invoice.id %}">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="month" value="{{ month.value }}">
+                                                <button class="button button--icon button--primary" type="submit" aria-label="Efetivar fatura" title="Efetivar fatura">
+                                                    <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+                                                    <span class="visually-hidden">Efetivar</span>
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="empty-state">Ainda nao existem faturas neste mes.</div>
+            {% endif %}
+        </section>
+
+        <section class="panel panel-spaced" aria-labelledby="purchases-title">
+            <div class="panel__header">
+                <h2 id="purchases-title">Gastos do cartao em {{ month.label }}</h2>
+            </div>
+
+            {% if purchases %}
+                <table class="table table--right">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Descricao</th>
+                            <th>Categoria</th>
+                            <th>Subcategoria</th>
+                            <th>Fatura</th>
+                            <th>Valor<span class="column-unit">(EUR)</span></th>
+                            <th>Parcela</th>
+                            {% if can_manage_company %}
+                                <th>Acoes</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for purchase in purchases %}
+                            <tr>
+                                <td>{{ purchase.purchase_date|date:"d/m/Y" }}</td>
+                                <td class="table-description">{{ purchase.description|default:"-" }}</td>
+                                <td>{{ purchase.category.name|default:"-" }}</td>
+                                <td>{{ purchase.subcategory.name|default:"-" }}</td>
+                                <td>{{ purchase.invoice.reference_month|date:"m/Y" }}</td>
+                                <td class="money-value money-value--negative">{{ purchase.signed_amount|floatformat:2 }}</td>
+                                <td>{{ purchase.installment_label }}</td>
+                                {% if can_manage_company %}
+                                    <td>
+                                        {% if purchase.invoice.status != "completed" %}
+                                            <form method="post" action="{% url 'finances:delete_credit_card_purchase' purchase.id %}">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="month" value="{{ month.value }}">
+                                                <button class="button button--icon button--danger" type="submit" aria-label="Apagar gasto" title="Apagar gasto">
+                                                    <svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg>
+                                                    <span class="visually-hidden">Apagar</span>
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="empty-state">Ainda nao existem gastos neste mes.</div>
+            {% endif %}
+        </section>
+    </main>
+</div>
+{% endblock %}

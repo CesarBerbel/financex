@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Criar Conta - Sistema Web{% endblock %}
+
+{% block body %}
+<main class="auth-page">
+    <section class="auth-panel auth-panel--wide" aria-labelledby="register-title">
+        <h1 id="register-title">Criar conta da empresa</h1>
+        <p>Cadastre a empresa e o dono responsavel. Apos criar a conta, o dono responsavel entra direto no dashboard.</p>
+
+        {% if form.non_field_errors %}
+            <ul class="error-list">
+                {% for error in form.non_field_errors %}
+                    <li>{{ error }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+
+            <fieldset class="form-section">
+                <legend>Empresa</legend>
+
+                <div class="form-grid">
+                    <div class="field field--full">
+                        {{ form.company_name.label_tag }}
+                        {{ form.company_name }}
+                        {{ form.company_name.errors }}
+                    </div>
+
+                    <div class="field">
+                        {{ form.company_nif.label_tag }}
+                        {{ form.company_nif }}
+                        {{ form.company_nif.errors }}
+                    </div>
+
+                    <div class="field">
+                        {{ form.company_email.label_tag }}
+                        {{ form.company_email }}
+                        {{ form.company_email.errors }}
+                    </div>
+
+                    <div class="field">
+                        {{ form.company_phone.label_tag }}
+                        {{ form.company_phone }}
+                        {{ form.company_phone.errors }}
+                    </div>
+
+                    <div class="field">
+                        {{ form.company_city.label_tag }}
+                        {{ form.company_city }}
+                        {{ form.company_city.errors }}
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+                <legend>Dono responsavel</legend>
+
+                <div class="form-grid">
+                    <div class="field field--full">
+                        {{ form.owner_full_name.label_tag }}
+                        {{ form.owner_full_name }}
+                        {{ form.owner_full_name.errors }}
+                    </div>
+
+                    <div class="field">
+                        {{ form.owner_nif.label_tag }}
+                        {{ form.owner_nif }}
+                        {{ form.owner_nif.errors }}
+                    </div>
+
+                    <div class="field">
+                        {{ form.owner_email.label_tag }}
+                        {{ form.owner_email }}
+                        {{ form.owner_email.errors }}
+                    </div>
+
+                    <div class="field">
+                        {{ form.owner_phone.label_tag }}
+                        {{ form.owner_phone }}
+                        {{ form.owner_phone.errors }}
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+                <legend>Acesso</legend>
+
+                <div class="form-grid">
+                    <div class="field">
+                        {{ form.password1.label_tag }}
+                        {{ form.password1 }}
+                        {{ form.password1.errors }}
+                    </div>
+
+                    <div class="field">
+                        {{ form.password2.label_tag }}
+                        {{ form.password2 }}
+                        {{ form.password2.errors }}
+                    </div>
+                </div>
+            </fieldset>
+
+            <div class="form-footer">
+                <a class="button" href="{% url 'accounts:login' %}">Voltar</a>
+                <button class="button button--primary" type="submit">Criar conta</button>
+            </div>
+        </form>
+    </section>
+</main>
+{% endblock %}

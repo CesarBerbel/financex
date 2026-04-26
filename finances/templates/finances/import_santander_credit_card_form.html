@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Importar Cartao Santander - Sistema Web{% endblock %}
+
+{% block body %}
+<div class="page">
+    <header class="topbar">
+        <div class="shell topbar__inner">
+            <div class="brand">
+                <strong>{{ company.display_name }}</strong>
+                <span>{{ card.display_label }}</span>
+            </div>
+
+            <a class="button" href="{% url 'finances:credit_card_detail' card.id %}">Cartao</a>
+        </div>
+    </header>
+
+    <main class="shell dashboard">
+        <section class="panel panel--form">
+            <div class="panel__header">
+                <h1>Importar movimentos Santander</h1>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" class="panel__body" novalidate>
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <ul class="error-list">
+                        {% for error in form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+
+                <div class="field">
+                    {{ form.statement_file.label_tag }}
+                    {{ form.statement_file }}
+                    {{ form.statement_file.errors }}
+                </div>
+
+                <div class="field">
+                    <label>
+                        {{ form.auto_classify }}
+                        {{ form.auto_classify.label }}
+                    </label>
+                    {{ form.auto_classify.errors }}
+                </div>
+
+                <div class="form-footer">
+                    <a class="button" href="{% url 'finances:credit_card_detail' card.id %}">Voltar</a>
+                    <button class="button button--primary" type="submit">Importar</button>
+                </div>
+            </form>
+        </section>
+
+        {% if result %}
+            <section class="panel panel-spaced" aria-labelledby="import-result-title">
+                <div class="panel__header">
+                    <h2 id="import-result-title">Resultado da importacao</h2>
+                </div>
+
+                <table class="table table--right">
+                    <tbody>
+                        <tr>
+                            <th>Linhas lidas</th>
+                            <td>{{ result.total_rows }}</td>
+                        </tr>
+                        <tr>
+                            <th>Gastos importados</th>
+                            <td>{{ result.imported|length }}</td>
+                        </tr>
+                        <tr>
+                            <th>Movimentos ignorados</th>
+                            <td>{{ result.skipped|length }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+        {% endif %}
+    </main>
+</div>
+{% endblock %}

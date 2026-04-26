@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Sistema Web{% endblock %}
+
+{% block body %}
+<div class="page">
+    <header class="topbar">
+        <div class="shell topbar__inner">
+            <div class="brand">
+                <strong>{{ company.display_name }}</strong>
+                <span>NIF {{ company.nif }} · Sessao: {{ request.user.display_name }}</span>
+            </div>
+
+            <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button class="button" type="submit">Sair</button>
+            </form>
+        </div>
+    </header>
+
+    <main class="shell dashboard">
+        <section class="dashboard__header">
+            <div>
+                <h1>Dashboard da empresa</h1>
+                <p>Resumo dos vinculos ativos de funcionarios e socios.</p>
+            </div>
+
+            {% if can_manage_company %}
+                <div class="actions">
+                    <a class="button" href="{% url 'finances:dashboard' %}">Financeiro</a>
+                    <a class="button button--primary" href="{% url 'core:add_person' %}">Adicionar pessoa</a>
+                </div>
+            {% else %}
+                <a class="button" href="{% url 'finances:dashboard' %}">Financeiro</a>
+            {% endif %}
+        </section>
+
+        <section class="stats" aria-label="Indicadores">
+            <article class="stat-card">
+                <span>Pessoas vinculadas</span>
+                <strong>{{ active_people_count }}</strong>
+            </article>
+            <article class="stat-card">
+                <span>Donos responsaveis</span>
+                <strong>{{ owners_count }}</strong>
+            </article>
+            <article class="stat-card">
+                <span>Funcionarios</span>
+                <strong>{{ employees_count }}</strong>
+            </article>
+            <article class="stat-card">
+                <span>Socios</span>
+                <strong>{{ partners_count }}</strong>
+            </article>
+        </section>
+
+        <section class="panel" aria-labelledby="memberships-title">
+            <div class="panel__header">
+                <h2 id="memberships-title">Pessoas ligadas a empresa</h2>
+            </div>
+
+            {% if memberships %}
+                <table class="table table--right">
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>NIF</th>
+                            <th>Email</th>
+                            <th>Vinculo</th>
+                            <th>Cargo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for membership in memberships %}
+                            <tr>
+                                <td>{{ membership.person.full_name }}</td>
+                                <td>{{ membership.person.nif }}</td>
+                                <td>{{ membership.person.email }}</td>
+                                <td>{{ membership.get_role_display }}</td>
+                                <td>{{ membership.job_position|default:"-" }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="empty-state">
+                    Ainda nao existem funcionarios ou socios vinculados a esta empresa.
+                </div>
+            {% endif %}
+        </section>
+    </main>
+</div>
+{% endblock %}

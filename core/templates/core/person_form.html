@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+
+{% block title %}Adicionar Pessoa - Sistema Web{% endblock %}
+
+{% block body %}
+<div class="page">
+    <header class="topbar">
+        <div class="shell topbar__inner">
+            <div class="brand">
+                <strong>{{ company.display_name }}</strong>
+                <span>NIF {{ company.nif }}</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="shell dashboard">
+        <section class="panel panel--form" aria-labelledby="person-title">
+            <div class="panel__header">
+                <h1 id="person-title">Adicionar pessoa</h1>
+            </div>
+
+            <form method="post" class="panel__body" novalidate>
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <ul class="error-list">
+                        {% for error in form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+
+                <div class="form-grid">
+                    <div class="field field--full">
+                        {{ form.full_name.label_tag }}
+                        {{ form.full_name }}
+                        {{ form.full_name.errors }}
+                    </div>
+
+                    <div class="field">
+                        {{ form.nif.label_tag }}
+                        {{ form.nif }}
+                        {{ form.nif.errors }}
+                    </div>
+
+                    <div class="field">
+                        {{ form.email.label_tag }}
+                        {{ form.email }}
+                        {{ form.email.errors }}
+                    </div>
+
+                    <div class="field">
+                        {{ form.phone.label_tag }}
+                        {{ form.phone }}
+                        {{ form.phone.errors }}
+                    </div>
+                </div>
+
+                <div class="field">
+                    {{ form.roles.label_tag }}
+                    {{ form.roles }}
+                    {{ form.roles.errors }}
+                </div>
+
+                <div class="field field-with-action" data-employee-position-field hidden>
+                    <div>
+                        {{ form.job_position.label_tag }}
+                        {{ form.job_position }}
+                        {{ form.job_position.errors }}
+                    </div>
+                    <button class="button button--icon" type="button" data-open-modal="job-position" aria-label="Adicionar cargo">+</button>
+                </div>
+
+                <fieldset class="form-section">
+                    <legend>Acesso</legend>
+                    <div class="form-grid">
+                        <div class="field">
+                            {{ form.password1.label_tag }}
+                            {{ form.password1 }}
+                            {{ form.password1.errors }}
+                        </div>
+
+                        <div class="field">
+                            {{ form.password2.label_tag }}
+                            {{ form.password2 }}
+                            {{ form.password2.errors }}
+                        </div>
+                    </div>
+                </fieldset>
+
+                <div class="form-footer">
+                    <a class="button" href="{% url 'core:dashboard' %}">Voltar</a>
+                    <button class="button button--primary" type="submit">Adicionar pessoa</button>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <dialog class="modal" data-modal="job-position">
+        <form method="post" class="modal__content" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_job_position">
+
+            <header class="modal__header">
+                <h2>Adicionar cargo</h2>
+                <button class="button button--icon" type="button" data-close-modal aria-label="Fechar">x</button>
+            </header>
+
+            {% if job_position_form.non_field_errors %}
+                <ul class="error-list">
+                    {% for error in job_position_form.non_field_errors %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+
+            <div class="field">
+                {{ job_position_form.name.label_tag }}
+                {{ job_position_form.name }}
+                {{ job_position_form.name.errors }}
+            </div>
+
+            <div class="field field-with-action">
+                <div>
+                    {{ job_position_form.hierarchy_level.label_tag }}
+                    {{ job_position_form.hierarchy_level }}
+                    {{ job_position_form.hierarchy_level.errors }}
+                </div>
+                <button class="button button--icon" type="button" data-open-modal="hierarchy-level" aria-label="Adicionar nivel de hierarquia">+</button>
+            </div>
+
+            <div class="form-footer">
+                <button class="button" type="button" data-close-modal>Cancelar</button>
+                <button class="button button--primary" type="submit">Guardar cargo</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="modal" data-modal="hierarchy-level">
+        <form method="post" class="modal__content" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_hierarchy_level">
+
+            <header class="modal__header">
+                <h2>Adicionar nivel de hierarquia</h2>
+                <button class="button button--icon" type="button" data-close-modal aria-label="Fechar">x</button>
+            </header>
+
+            {% if hierarchy_level_form.non_field_errors %}
+                <ul class="error-list">
+                    {% for error in hierarchy_level_form.non_field_errors %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+
+            <div class="field">
+                {{ hierarchy_level_form.name.label_tag }}
+                {{ hierarchy_level_form.name }}
+                {{ hierarchy_level_form.name.errors }}
+            </div>
+
+            <div class="field">
+                {{ hierarchy_level_form.order.label_tag }}
+                {{ hierarchy_level_form.order }}
+                {{ hierarchy_level_form.order.errors }}
+            </div>
+
+            <div class="form-footer">
+                <button class="button" type="button" data-close-modal>Cancelar</button>
+                <button class="button button--primary" type="submit">Guardar nivel</button>
+            </div>
+        </form>
+    </dialog>
+</div>
+
+<script>
+    const employeeCheckbox = document.querySelector('input[name="roles"][value="employee"]');
+    const employeePositionField = document.querySelector("[data-employee-position-field]");
+    const jobPositionSelect = document.getElementById("id_job_position");
+
+    function syncEmployeePositionField() {
+        if (!employeeCheckbox || !employeePositionField || !jobPositionSelect) {
+            return;
+        }
+
+        const isEmployee = employeeCheckbox.checked;
+        employeePositionField.hidden = !isEmployee;
+        jobPositionSelect.required = isEmployee;
+        if (!isEmployee) {
+            jobPositionSelect.value = "";
+        }
+    }
+
+    document.querySelectorAll("[data-open-modal]").forEach((button) => {
+        button.addEventListener("click", () => {
+            const modal = document.querySelector(`[data-modal="${button.dataset.openModal}"]`);
+            const currentModal = button.closest("dialog");
+            if (modal) {
+                if (currentModal && currentModal !== modal) {
+                    currentModal.close();
+                }
+                modal.showModal();
+            }
+        });
+    });
+
+    document.querySelectorAll("[data-close-modal]").forEach((button) => {
+        button.addEventListener("click", () => {
+            const modal = button.closest("dialog");
+            if (modal) {
+                modal.close();
+            }
+        });
+    });
+
+    if (employeeCheckbox) {
+        employeeCheckbox.addEventListener("change", syncEmployeePositionField);
+    }
+    syncEmployeePositionField();
+
+    {% if open_modal %}
+        document.querySelector('[data-modal="{{ open_modal }}"]')?.showModal();
+    {% endif %}
+</script>
+{% endblock %}

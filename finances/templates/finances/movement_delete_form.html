@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Apagar Transacao - Sistema Web{% endblock %}
+
+{% block body %}
+<div class="page">
+    <header class="topbar">
+        <div class="shell topbar__inner">
+            <div class="brand">
+                <strong>{{ company.display_name }}</strong>
+                <span>Apagar transacao pendente</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="shell dashboard">
+        <section class="panel panel--form">
+            <div class="panel__header">
+                <h1>Apagar transacao</h1>
+            </div>
+
+            <form method="post" class="panel__body" novalidate>
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <ul class="error-list">
+                        {% for error in form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+
+                <section class="form-section">
+                    <p>{{ movement.description|default:"Transacao sem descricao" }}</p>
+                    <p>{{ movement.amount|floatformat:2 }} {{ movement.currency }} - {{ movement.movement_date|date:"d/m/Y" }}</p>
+                </section>
+
+                {% if form.scope.is_hidden %}
+                    {{ form.scope }}
+                {% else %}
+                    <div class="field">
+                        {{ form.scope.label_tag }}
+                        {{ form.scope }}
+                        {{ form.scope.errors }}
+                    </div>
+                {% endif %}
+
+                <div class="form-footer">
+                    <a class="button" href="{% url 'finances:account_detail' movement.account.id %}">Voltar</a>
+                    <button class="button button--danger" type="submit">Apagar</button>
+                </div>
+            </form>
+        </section>
+    </main>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Novo Banco - Sistema Web{% endblock %}
+
+{% block body %}
+<div class="page">
+    <header class="topbar">
+        <div class="shell topbar__inner">
+            <div class="brand">
+                <strong>{{ company.display_name }}</strong>
+                <span>Cadastro de banco</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="shell dashboard">
+        <section class="panel panel--form">
+            <div class="panel__header">
+                <h1>Novo banco</h1>
+            </div>
+
+            <form method="post" class="panel__body" novalidate>
+                {% csrf_token %}
+                <div class="field">
+                    {{ form.name.label_tag }}
+                    {{ form.name }}
+                    {{ form.name.errors }}
+                </div>
+
+                <div class="form-footer">
+                    <a class="button" href="{% url 'finances:create_account' %}">Voltar</a>
+                    <button class="button button--primary" type="submit">Cadastrar banco</button>
+                </div>
+            </form>
+        </section>
+    </main>
+</div>
+{% endblock %}

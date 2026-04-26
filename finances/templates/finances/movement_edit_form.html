@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Transacao - Sistema Web{% endblock %}
+
+{% block body %}
+<div class="page">
+    <header class="topbar">
+        <div class="shell topbar__inner">
+            <div class="brand">
+                <strong>{{ company.display_name }}</strong>
+                {% if form.category_only %}
+                    <span>Editar categoria da transacao efetivada</span>
+                {% else %}
+                    <span>Editar transacao pendente</span>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <main class="shell dashboard">
+        <section class="panel panel--form">
+            <div class="panel__header">
+                {% if form.category_only %}
+                    <h1>Editar categoria</h1>
+                {% else %}
+                    <h1>Editar transacao</h1>
+                {% endif %}
+            </div>
+
+            <form method="post" class="panel__body" novalidate>
+                {% csrf_token %}
+                {{ form.effective_date }}
+
+                {% if form.non_field_errors %}
+                    <ul class="error-list">
+                        {% for error in form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+
+                {% if form.category_only %}
+                    <div class="form-grid">
+                        <div class="field">
+                            {{ form.category.label_tag }}
+                            {{ form.category }}
+                            {{ form.category.errors }}
+                        </div>
+                        <div class="field">
+                            {{ form.subcategory.label_tag }}
+                            {{ form.subcategory }}
+                            {{ form.subcategory.errors }}
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="form-grid">
+                        <div class="field">
+                            {{ form.account.label_tag }}
+                            {{ form.account }}
+                            {{ form.account.errors }}
+                        </div>
+                        <div class="field">
+                            {{ form.movement_type.label_tag }}
+                            {{ form.movement_type }}
+                            {{ form.movement_type.errors }}
+                        </div>
+                        <div class="field">
+                            {{ form.amount.label_tag }}
+                            {{ form.amount }}
+                            {{ form.amount.errors }}
+                        </div>
+                        <div class="field">
+                            {{ form.category.label_tag }}
+                            {{ form.category }}
+                            {{ form.category.errors }}
+                        </div>
+                        <div class="field">
+                            {{ form.subcategory.label_tag }}
+                            {{ form.subcategory }}
+                            {{ form.subcategory.errors }}
+                        </div>
+                        <div class="field">
+                            {{ form.movement_date.label_tag }}
+                            {{ form.movement_date }}
+                            {{ form.movement_date.errors }}
+                        </div>
+                        {% if form.frequency.is_hidden %}
+                            {{ form.frequency }}
+                        {% else %}
+                            <div class="field">
+                                {{ form.frequency.label_tag }}
+                                {{ form.frequency }}
+                                {{ form.frequency.errors }}
+                            </div>
+                        {% endif %}
+                        <div class="field field--full">
+                            {{ form.description.label_tag }}
+                            {{ form.description }}
+                            {{ form.description.errors }}
+                        </div>
+                        {% if form.scope.is_hidden %}
+                            {{ form.scope }}
+                        {% else %}
+                            <div class="field field--full">
+                                {{ form.scope.label_tag }}
+                                {{ form.scope }}
+                                {{ form.scope.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                <div class="form-footer">
+                    <a class="button" href="{% url 'finances:account_detail' movement.account.id %}">Voltar</a>
+                    <button class="button button--primary" type="submit">Salvar</button>
+                </div>
+            </form>
+        </section>
+    </main>
+</div>
+<script>
+    const movementType = document.getElementById("id_movement_type");
+    const category = document.getElementById("id_category");
+    const subcategory = document.getElementById("id_subcategory");
+
+    function optionIsHidden(option) {
+        return option.hidden || option.disabled;
+    }
+
+    function syncClassificationFields() {
+        if (!category || !subcategory) {
+            return;
+        }
+
+        const selectedType = movementType ? movementType.value : "";
+        for (const option of category.options) {
+            const optionType = option.dataset.movementType;
+            const hidden = Boolean(selectedType && optionType && optionType !== selectedType);
+            option.hidden = hidden;
+            option.disabled = hidden;
+        }
+        if (category.selectedOptions.length && optionIsHidden(category.selectedOptions[0])) {
+            category.value = "";
+        }
+
+        const selectedCategory = category.value;
+        for (const option of subcategory.options) {
+            const optionType = option.dataset.movementType;
+            const optionCategory = option.dataset.categoryId;
+            const hidden = Boolean(
+                (selectedType && optionType && optionType !== selectedType) ||
+                (optionCategory && selectedCategory && optionCategory !== selectedCategory) ||
+                (optionCategory && !selectedCategory)
+            );
+            option.hidden = hidden;
+            option.disabled = hidden;
+        }
+        if (subcategory.selectedOptions.length && optionIsHidden(subcategory.selectedOptions[0])) {
+            subcategory.value = "";
+        }
+    }
+
+    movementType?.addEventListener("change", syncClassificationFields);
+    category?.addEventListener("change", syncClassificationFields);
+    syncClassificationFields();
+</script>
+{% endblock %}

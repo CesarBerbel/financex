@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Transferencia - Sistema Web{% endblock %}
+
+{% block body %}
+<div class="page">
+    <header class="topbar">
+        <div class="shell topbar__inner">
+            <div class="brand">
+                <strong>{{ company.display_name }}</strong>
+                <span>Transferencia entre contas</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="shell dashboard">
+        <section class="panel panel--form">
+            <div class="panel__header">
+                <h1>Transferir</h1>
+            </div>
+
+            <form method="post" class="panel__body" novalidate>
+                {% csrf_token %}
+                <div class="form-grid">
+                    <div class="field">
+                        {{ form.from_account.label_tag }}
+                        {{ form.from_account }}
+                        {{ form.from_account.errors }}
+                    </div>
+                    <div class="field">
+                        {{ form.to_account.label_tag }}
+                        {{ form.to_account }}
+                        {{ form.to_account.errors }}
+                    </div>
+                    <div class="field">
+                        {{ form.amount.label_tag }}
+                        {{ form.amount }}
+                        {{ form.amount.errors }}
+                    </div>
+                    <div class="field">
+                        {{ form.transfer_date.label_tag }}
+                        {{ form.transfer_date }}
+                        {{ form.transfer_date.errors }}
+                    </div>
+                    <div class="field field--full">
+                        {{ form.description.label_tag }}
+                        {{ form.description }}
+                        {{ form.description.errors }}
+                    </div>
+                </div>
+
+                <div class="form-footer">
+                    <a class="button" href="{% url 'finances:dashboard' %}">Voltar</a>
+                    <button class="button button--primary" type="submit">Transferir</button>
+                </div>
+            </form>
+        </section>
+    </main>
+</div>
+{% endblock %}

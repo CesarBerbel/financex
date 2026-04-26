@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Novo Gasto do Cartao - Sistema Web{% endblock %}
+
+{% block body %}
+<div class="page">
+    <header class="topbar">
+        <div class="shell topbar__inner">
+            <div class="brand">
+                <strong>{{ company.display_name }}</strong>
+                <span>Novo gasto de cartao</span>
+            </div>
+            <a class="button" href="{% url 'finances:dashboard' %}">Financeiro</a>
+        </div>
+    </header>
+
+    <main class="shell dashboard">
+        <section class="panel panel--form">
+            <div class="panel__header">
+                <h1>Novo gasto</h1>
+            </div>
+
+            <form method="post" class="panel__body" novalidate>
+                {% csrf_token %}
+                {% if card %}
+                    <input type="hidden" name="fixed_card" value="1">
+                {% endif %}
+                <div class="form-grid">
+                    {% if form.card.is_hidden %}
+                        {{ form.card }}
+                    {% else %}
+                        <div class="field">
+                            {{ form.card.label_tag }}
+                            {{ form.card }}
+                            {{ form.card.errors }}
+                        </div>
+                    {% endif %}
+                    <div class="field">
+                        {{ form.amount.label_tag }}
+                        {{ form.amount }}
+                        {{ form.amount.errors }}
+                    </div>
+                    <div class="field">
+                        {{ form.purchase_date.label_tag }}
+                        {{ form.purchase_date }}
+                        {{ form.purchase_date.errors }}
+                    </div>
+                    <div class="field">
+                        {{ form.installments.label_tag }}
+                        {{ form.installments }}
+                        {{ form.installments.errors }}
+                    </div>
+                    <div class="field">
+                        {{ form.category.label_tag }}
+                        {{ form.category }}
+                        {{ form.category.errors }}
+                    </div>
+                    <div class="field">
+                        {{ form.subcategory.label_tag }}
+                        {{ form.subcategory }}
+                        {{ form.subcategory.errors }}
+                    </div>
+                    <div class="field field--full">
+                        {{ form.description.label_tag }}
+                        {{ form.description }}
+                        {{ form.description.errors }}
+                    </div>
+                </div>
+
+                <div class="form-footer">
+                    {% if card %}
+                        <a class="button" href="{% url 'finances:credit_card_detail' card.id %}">Voltar</a>
+                    {% else %}
+                        <a class="button" href="{% url 'finances:dashboard' %}">Voltar</a>
+                    {% endif %}
+                    <button class="button button--primary" type="submit">Lancar gasto</button>
+                </div>
+            </form>
+        </section>
+    </main>
+</div>
+
+<script>
+    const category = document.getElementById("id_category");
+    const subcategory = document.getElementById("id_subcategory");
+
+    function optionIsHidden(option) {
+        return option.hidden || option.disabled;
+    }
+
+    function syncClassificationFields() {
+        if (!category || !subcategory) {
+            return;
+        }
+
+        const selectedCategory = category.value;
+        for (const option of subcategory.options) {
+            const optionCategory = option.dataset.categoryId;
+            const hidden = Boolean(
+                (optionCategory && selectedCategory && optionCategory !== selectedCategory) ||
+                (optionCategory && !selectedCategory)
+            );
+            option.hidden = hidden;
+            option.disabled = hidden;
+        }
+        if (subcategory.selectedOptions.length && optionIsHidden(subcategory.selectedOptions[0])) {
+            subcategory.value = "";
+        }
+    }
+
+    category?.addEventListener("change", syncClassificationFields);
+    syncClassificationFields();
+</script>
+{% endblock %}

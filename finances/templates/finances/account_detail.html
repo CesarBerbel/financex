@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+
+{% block title %}{{ account.display_name }} - Sistema Web{% endblock %}
+
+{% block body %}
+<div class="page">
+    <header class="topbar">
+        <div class="shell topbar__inner">
+            <div class="brand">
+                <strong>{{ company.display_name }}</strong>
+                <span>Conta financeira em {{ account.currency }}</span>
+            </div>
+
+            <a class="button" href="{% url 'finances:dashboard' %}">Financeiro</a>
+        </div>
+    </header>
+
+    <main class="shell dashboard">
+        <section class="dashboard__header">
+            <div>
+                <h1>{{ account.display_owner_label }}</h1>
+                <p>{{ account.get_account_type_display }}</p>
+            </div>
+
+            {% if can_manage_company %}
+                <div class="actions">
+                    <a class="button" href="{% url 'finances:create_movement' %}?account={{ account.id }}">
+                        Nova transacao
+                    </a>
+                    <a class="button" href="{% url 'finances:create_credit_card' %}?account={{ account.id }}">
+                        Novo cartao
+                    </a>
+                    {% if can_transfer %}
+                        <a class="button" href="{% url 'finances:create_transfer' %}?from_account={{ account.id }}">
+                            Transferir
+                        </a>
+                    {% else %}
+                        <button class="button" type="button" disabled>Transferir</button>
+                    {% endif %}
+                    <a class="button button--primary" href="{% url 'finances:import_santander' account.id %}">
+                        Importar extrato
+                    </a>
+                </div>
+            {% endif %}
+        </section>
+
+        <details class="panel" aria-labelledby="account-title">
+            <summary class="panel__header">
+                <h2 id="account-title">Dados da conta</h2>
+                <svg class="icon details-indicator" aria-hidden="true"><use href="#icon-arrow-down"></use></svg>
+            </summary>
+
+            <table class="table table--right">
+                <tbody>
+                    <tr>
+                        <th>Titular</th>
+                        <td>{{ account.owner.display_name }}</td>
+                    </tr>
+                    <tr>
+                        <th>Banco</th>
+                        <td>{{ account.bank.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>Tipo</th>
+                        <td>
+                            <span class="icon-value" title="{{ account.get_account_type_display }}">
+                                <span class="icon-pill">
+                                    {% if account.account_type == "bank" %}
+                                        <svg class="icon" aria-hidden="true"><use href="#icon-bank"></use></svg>
+                                    {% else %}
+                                        <svg class="icon" aria-hidden="true"><use href="#icon-wallet"></use></svg>
+                                    {% endif %}
+                                </span>
+                                <span class="visually-hidden">{{ account.get_account_type_display }}</span>
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Saldo<span class="column-unit">(EUR)</span></th>
+                        <td class="money-value">{{ account.balance|floatformat:2 }}</td>
+                    </tr>
+                    <tr>
+                        <th>IBAN</th>
+                        <td>{{ account.iban|default:"-" }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </details>
+
+        <section class="panel panel-spaced" aria-label="Navegacao mensal">
+            <div class="panel__header">
+                <a class="button" href="{% url 'finances:account_detail' account.id %}?month={{ month.previous_value }}">
+                    Mes anterior
+                </a>
+                <h2>{{ month.label }}</h2>
+                <div class="actions">
+                    <a class="button" href="{% url 'finances:account_detail' account.id %}">Mes atual</a>
+                    <a class="button" href="{% url 'finances:account_detail' account.id %}?month={{ month.next_value }}">
+                        Proximo mes
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        {% if account_projection %}
+            <section class="stats" aria-label="Indicadores financeiros da conta">
+                <article class="stat-card">
+                    <span>Saldo inicial (EUR)</span>
+                    <strong>{{ account_projection.initial_balance|floatformat:2 }}</strong>
+                </article>
+                <article class="stat-card">
+                    <span>Saldo atual (EUR)</span>
+                    <strong>{{ account_projection.current_balance|floatformat:2 }}</strong>
+                </article>
+                <article class="stat-card">
+                    <span>Saldo previsto (EUR)</span>
+                    <strong>{{ account_projection.predicted_balance|floatformat:2 }}</strong>
+                </article>
+            </section>
+        {% endif %}
+
+        <section class="panel panel-spaced" aria-labelledby="cards-title">
+            <div class="panel__header">
+                <h2 id="cards-title">Cartoes vinculados</h2>
+            </div>
+
+            {% if credit_cards %}
+                <table class="table table--right">
+                    <thead>
+                        <tr>
+                            <th>Cartao</th>
+                            <th>Bandeira</th>
+                            <th>Fecho</th>
+                            <th>Vencimento</th>
+                            <th>Limite<span class="column-unit">(EUR)</span></th>
+                            {% if can_manage_company %}
+                                <th>
+                                    <span class="icon-value" title="Acoes">
+                                        <svg class="icon" aria-hidden="true"><use href="#icon-edit"></use></svg>
+                                        <span class="visually-hidden">Acoes</span>
+                                    </span>
+                                </th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for card in credit_cards %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'finances:credit_card_detail' card.id %}">
+                                        {{ card.name }}
+                                    </a>
+                                    <span class="muted-line">{{ card.last_four_digits|default:"Sem final" }}</span>
+                                </td>
+                                <td>{{ card.get_brand_display }}</td>
+                                <td>Dia {{ card.closing_day }}</td>
+                                <td>Dia {{ card.due_day }}</td>
+                                <td class="money-value">{{ card.credit_limit|floatformat:2 }}</td>
+                                {% if can_manage_company %}
+                                    <td>
+                                        <a class="button button--icon" href="{% url 'finances:import_santander_credit_card' card.id %}" aria-label="Importar movimentos Santander" title="Importar movimentos Santander">
+                                            <svg class="icon" aria-hidden="true"><use href="#icon-upload"></use></svg>
+                                            <span class="visually-hidden">Importar Santander</span>
+                                        </a>
+                                    </td>
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="empty-state">Ainda nao existem cartoes vinculados a esta conta.</div>
+            {% endif %}
+        </section>
+
+        <section class="panel panel-spaced" aria-labelledby="movements-title">
+            <div class="panel__header">
+                <h2 id="movements-title">Transacoes da conta em {{ month.label }}</h2>
+            </div>
+
+            {% if movements %}
+                <table class="table table--right">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Descricao</th>
+                            <th>Categoria</th>
+                            <th>Subcategoria</th>
+                            <th>Tipo</th>
+                            <th>Status</th>
+                            <th>Valor<span class="column-unit">(EUR)</span></th>
+                            <th>Parcela</th>
+                            <th>Origem</th>
+                            {% if can_manage_company %}
+                                <th>
+                                    <span class="icon-value" title="Acoes">
+                                        <svg class="icon" aria-hidden="true"><use href="#icon-edit"></use></svg>
+                                        <span class="visually-hidden">Acoes</span>
+                                    </span>
+                                </th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for movement in movements %}
+                            <tr>
+                                <td>{{ movement.display_month_date|date:"d/m/Y" }}</td>
+                                <td class="table-description">{{ movement.display_description }}</td>
+                                <td>{{ movement.category.name|default:"-" }}</td>
+                                <td>{{ movement.subcategory.name|default:"-" }}</td>
+                                <td>
+                                    {% if movement.movement_type == "income" %}
+                                        <span class="icon-pill icon-pill--income" title="{{ movement.get_movement_type_display }}">
+                                            <svg class="icon" aria-hidden="true"><use href="#icon-arrow-up"></use></svg>
+                                            <span class="visually-hidden">{{ movement.get_movement_type_display }}</span>
+                                        </span>
+                                    {% elif movement.movement_type == "expense" %}
+                                        <span class="icon-pill icon-pill--expense" title="{{ movement.get_movement_type_display }}">
+                                            <svg class="icon" aria-hidden="true"><use href="#icon-arrow-down"></use></svg>
+                                            <span class="visually-hidden">{{ movement.get_movement_type_display }}</span>
+                                        </span>
+                                    {% else %}
+                                        <span class="icon-pill icon-pill--transfer" title="{{ movement.get_movement_type_display }}">
+                                            <svg class="icon" aria-hidden="true"><use href="#icon-repeat"></use></svg>
+                                            <span class="visually-hidden">{{ movement.get_movement_type_display }}</span>
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="icon-pill icon-pill--{{ movement.status }}" title="{{ movement.get_status_display }}">
+                                        {% if movement.status == "completed" %}
+                                            <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+                                        {% elif movement.status == "overdue" %}
+                                            <svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg>
+                                        {% else %}
+                                            <svg class="icon" aria-hidden="true"><use href="#icon-clock"></use></svg>
+                                        {% endif %}
+                                        <span class="visually-hidden">{{ movement.get_status_display }}</span>
+                                    </span>
+                                </td>
+                                <td class="money-value {% if movement.is_outflow %}money-value--negative{% endif %}">
+                                    {{ movement.signed_amount|floatformat:2 }}
+                                </td>
+                                <td>{{ movement.installment_label }}</td>
+                                <td>{{ movement.source_display }}</td>
+                                {% if can_manage_company %}
+                                    <td>
+                                        {% if movement.status != "completed" %}
+                                            <div class="table-actions">
+                                                <form method="post" action="{% url 'finances:complete_movement' movement.id %}">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="month" value="{{ month.value }}">
+                                                    <button class="button button--icon button--primary" type="submit" aria-label="Efetivar transacao" title="Efetivar transacao">
+                                                        <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+                                                        <span class="visually-hidden">Efetivar</span>
+                                                    </button>
+                                                </form>
+                                                {% if not movement.transfer_id %}
+                                                    <a class="button button--icon" href="{% url 'finances:edit_movement' movement.id %}" aria-label="Editar transacao" title="Editar transacao">
+                                                        <svg class="icon" aria-hidden="true"><use href="#icon-edit"></use></svg>
+                                                        <span class="visually-hidden">Editar</span>
+                                                    </a>
+                                                    <a class="button button--icon button--danger" href="{% url 'finances:delete_movement' movement.id %}" aria-label="Apagar transacao" title="Apagar transacao">
+                                                        <svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg>
+                                                        <span class="visually-hidden">Apagar</span>
+                                                    </a>
+                                                {% endif %}
+                                            </div>
+                                        {% elif not movement.transfer_id %}
+                                            <div class="table-actions">
+                                                <a class="button button--icon" href="{% url 'finances:edit_movement' movement.id %}" aria-label="Editar categoria da transacao" title="Editar categoria da transacao">
+                                                    <svg class="icon" aria-hidden="true"><use href="#icon-edit"></use></svg>
+                                                    <span class="visually-hidden">Editar categoria</span>
+                                                </a>
+                                            </div>
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="empty-state">Ainda nao existem transacoes nesta conta.</div>
+            {% endif %}
+        </section>
+    </main>
+</div>
+{% endblock %}

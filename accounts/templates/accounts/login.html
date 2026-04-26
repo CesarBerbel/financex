@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Sistema Web{% endblock %}
+
+{% block body %}
+<main class="auth-page">
+    <section class="auth-panel" aria-labelledby="login-title">
+        <h1 id="login-title">Acesso da empresa</h1>
+        <p>Entre com o email e a senha da pessoa vinculada a empresa.</p>
+
+        {% if form.non_field_errors %}
+            <ul class="error-list">
+                {% for error in form.non_field_errors %}
+                    <li>{{ error }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+
+            <div class="field">
+                {{ form.username.label_tag }}
+                {{ form.username }}
+                {{ form.username.errors }}
+            </div>
+
+            <div class="field">
+                {{ form.password.label_tag }}
+                {{ form.password }}
+                {{ form.password.errors }}
+            </div>
+
+            <button class="button button--primary" type="submit">Entrar</button>
+        </form>
+
+        <div class="auth-actions">
+            <span>Ainda nao tem conta?</span>
+            <a href="{% url 'accounts:register' %}">Criar conta nova</a>
+        </div>
+    </section>
+</main>
+{% endblock %}
